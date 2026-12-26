@@ -1,11 +1,12 @@
 """
-app.py — Clean Streamlit UI for "Goli Kahan Se Chali?"
+app.py — Tactical Acoustic Gunshot Localization UI ("Goli Kahan Se Chali?")
 
-Run:  streamlit run app.py   (or double-click run_app.bat)
+Run:  streamlit run app.py
 """
 
 from __future__ import annotations
 
+import html
 import json
 import os
 import re
@@ -48,7 +49,6 @@ def default_setup(w: float, h: float) -> dict:
         "room_h": h,
         "phones": te.preset_layout("Spread Around Room", w, h, 5).tolist(),
         "sync": [round(w / 2, 2), round(h / 2, 2)],
-        "actual": None,
     }
 
 
@@ -57,12 +57,208 @@ ss.setdefault("audio_files", {})
 
 
 # --------------------------------------------------------------------------- #
+# Styling & custom visual cards
+# --------------------------------------------------------------------------- #
+st.html(
+    """
+    <style>
+      .goli-hero {
+        background: radial-gradient(circle at 12% 20%, rgba(244, 63, 94, 0.18), transparent 45%),
+                    radial-gradient(circle at 88% 80%, rgba(56, 189, 248, 0.12), transparent 45%),
+                    linear-gradient(135deg, #0F172A 0%, #111827 60%, #0D1322 100%);
+        border: 1px solid rgba(148, 163, 184, 0.18);
+        border-radius: 18px;
+        padding: 1.5rem 1.8rem;
+        margin-bottom: 1.1rem;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+      }
+      .goli-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #FDA4AF;
+        background: rgba(244, 63, 94, 0.14);
+        border: 1px solid rgba(244, 63, 94, 0.32);
+        padding: 0.28rem 0.7rem;
+        border-radius: 999px;
+        margin-bottom: 0.55rem;
+      }
+      .goli-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #F43F5E;
+        box-shadow: 0 0 8px #F43F5E;
+      }
+      .goli-title {
+        font-size: 2rem;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        color: #F8FAFC;
+        margin: 0;
+        line-height: 1.15;
+      }
+      .goli-sub {
+        font-size: 0.98rem;
+        color: #94A3B8;
+        margin: 0.3rem 0 0 0;
+      }
+      .goli-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.55rem;
+      }
+      .goli-chip {
+        background: rgba(15, 23, 42, 0.75);
+        border: 1px solid rgba(148, 163, 184, 0.2);
+        border-radius: 10px;
+        padding: 0.45rem 0.8rem;
+        font-size: 0.8rem;
+        color: #CBD5E1;
+      }
+      .goli-chip strong {
+        color: #F8FAFC;
+        font-weight: 700;
+      }
+      .goli-lock {
+        background: linear-gradient(135deg, rgba(136, 19, 55, 0.38) 0%, rgba(15, 23, 42, 0.92) 62%, rgba(6, 78, 59, 0.28) 100%);
+        border: 1px solid rgba(244, 63, 94, 0.42);
+        border-radius: 16px;
+        padding: 1.25rem 1.5rem;
+        margin: 0.5rem 0 0.9rem 0;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        box-shadow: 0 10px 28px rgba(244, 63, 94, 0.12);
+      }
+      .goli-lock-label {
+        font-size: 0.74rem;
+        font-weight: 700;
+        letter-spacing: 0.11em;
+        text-transform: uppercase;
+        color: #FDA4AF;
+        margin-bottom: 0.25rem;
+      }
+      .goli-lock-main {
+        font-size: 1.5rem;
+        font-weight: 800;
+        color: #FFFFFF;
+        margin: 0;
+      }
+      .goli-lock-desc {
+        font-size: 0.9rem;
+        color: #CBD5E1;
+        margin-top: 0.25rem;
+      }
+      .goli-nearest-pill {
+        background: rgba(16, 185, 129, 0.15);
+        border: 1px solid rgba(16, 185, 129, 0.45);
+        border-radius: 12px;
+        padding: 0.65rem 1rem;
+        text-align: right;
+      }
+      .goli-nearest-pill .lbl {
+        font-size: 0.72rem;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: #6EE7B7;
+        font-weight: 700;
+      }
+      .goli-nearest-pill .val {
+        font-size: 1.2rem;
+        font-weight: 800;
+        color: #ECFDF5;
+      }
+      .goli-sensor-strip {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+        margin-top: 0.45rem;
+      }
+      .goli-sensor-pill {
+        font-size: 0.76rem;
+        color: #CBD5E1;
+        background: #0F172A;
+        border: 1px solid #1E293B;
+        border-radius: 8px;
+        padding: 0.25rem 0.55rem;
+      }
+      .goli-sensor-pill b {
+        color: #38BDF8;
+      }
+      .goli-timeline-row {
+        background: #0E1525;
+        border: 1px solid #1E293B;
+        border-radius: 12px;
+        padding: 0.68rem 0.85rem;
+        margin-bottom: 0.55rem;
+      }
+      .goli-timeline-row.first {
+        background: linear-gradient(90deg, rgba(16, 185, 129, 0.16), rgba(14, 21, 37, 0.95));
+        border-color: rgba(16, 185, 129, 0.5);
+      }
+      .goli-tl-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 0.88rem;
+        margin-bottom: 0.38rem;
+      }
+      .goli-tl-phone {
+        font-weight: 700;
+        color: #F1F5F9;
+      }
+      .goli-tl-badge-first {
+        font-size: 0.7rem;
+        font-weight: 700;
+        color: #6EE7B7;
+        background: rgba(16, 185, 129, 0.18);
+        border: 1px solid rgba(16, 185, 129, 0.4);
+        padding: 0.12rem 0.48rem;
+        border-radius: 999px;
+        margin-left: 0.4rem;
+      }
+      .goli-tl-meta {
+        font-size: 0.82rem;
+        color: #94A3B8;
+      }
+      .goli-tl-meta strong {
+        color: #E2E8F0;
+      }
+      .goli-bar-bg {
+        width: 100%;
+        height: 6px;
+        background: #1A2438;
+        border-radius: 999px;
+        overflow: hidden;
+      }
+      .goli-bar-fill {
+        height: 100%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #38BDF8, #F43F5E);
+      }
+      .goli-bar-fill.first {
+        background: linear-gradient(90deg, #10B981, #34D399);
+      }
+    </style>
+    """
+)
+
+
+# --------------------------------------------------------------------------- #
 # Helpers
 # --------------------------------------------------------------------------- #
-def fmt_kappa(k: float) -> str:
-    return "∞" if not np.isfinite(k) else (f"{k:,.1f}" if k < 1e5 else f"{k:.2e}")
-
-
 def verdict(diag: te.Diagnostics, amp_m_per_ms: float) -> str:
     order = {"good": 0, "ok": 1, "ill": 2}
     amp_q = "good" if amp_m_per_ms < 0.5 else ("ok" if amp_m_per_ms < 1.5 else "ill")
@@ -70,7 +266,7 @@ def verdict(diag: te.Diagnostics, amp_m_per_ms: float) -> str:
 
 
 def verdict_label(q: str) -> str:
-    return {"good": "Good", "ok": "Moderate", "ill": "Poor"}[q]
+    return {"good": "Optimal", "ok": "Moderate", "ill": "Poor"}[q]
 
 
 def phones_frame(arr) -> pd.DataFrame:
@@ -109,27 +305,42 @@ def cached_decode(data: bytes, name: str, hp: float):
 
 
 # =========================================================================== #
-# Header
+# Area & Phone Coordinates state
 # =========================================================================== #
-st.title("Goli Kahan Se Chali?", icon=":material/my_location:")
-st.caption("Pinpoint where the gunshot came from.")
-
 setup = ss.audio_setup
 ver = ss.setup_ver
 c = te.speed_of_sound(ss.temp_c)
 
-# =========================================================================== #
-# Area & Phone Coordinates (tucked cleanly in one dropdown)
-# =========================================================================== #
+# Hero Banner
 n_cur_phones = len(setup.get("phones", []))
+st.html(
+    f"""
+    <div class="goli-hero">
+      <div>
+        <div class="goli-tag"><span class="goli-dot"></span> Acoustic TDOA Radar</div>
+        <h1 class="goli-title">Goli Kahan Se Chali?</h1>
+        <p class="goli-sub">Pinpoint where the gunshot came from.</p>
+      </div>
+      <div class="goli-chips">
+        <div class="goli-chip">Area <strong>{ss.room_w:g} m × {ss.room_h:g} m</strong></div>
+        <div class="goli-chip">Sensors <strong>{n_cur_phones} Phones</strong></div>
+        <div class="goli-chip">Sound Speed <strong>{c:.1f} m/s</strong></div>
+      </div>
+    </div>
+    """
+)
+
+# =========================================================================== #
+# Coordinates Expander (always accessible, clean & compact)
+# =========================================================================== #
 with st.expander(
-    f"Area & phone coordinates ({ss.room_w:g} m × {ss.room_h:g} m, {n_cur_phones} phones)",
+    f"Area & phone coordinates ({ss.room_w:g} m × {ss.room_h:g} m · Sync at ({setup['sync'][0]:g}, {setup['sync'][1]:g}))",
     icon=":material/tune:",
     expanded=False,
 ):
     rc1, rc2 = st.columns([1.3, 1], gap="large")
     with rc1:
-        st.markdown("**Phone positions in meters** — pick one corner of the area as `(0, 0)`")
+        st.markdown("**Phone coordinates in meters** — bottom-left corner is `(0, 0)`")
         pdf = st.data_editor(
             phones_frame(setup["phones"]),
             num_rows="dynamic",
@@ -142,7 +353,7 @@ with st.expander(
         room_w = rw1.number_input("Area width (m)", min_value=1.0, max_value=500.0, step=0.5, key="room_w")
         room_h = rw2.number_input("Area length (m)", min_value=1.0, max_value=500.0, step=0.5, key="room_h")
 
-        st.markdown("**Sync point** (known spot of the first calibration sound)")
+        st.markdown("**Sync point** (first calibration sound)")
         s1, s2 = st.columns(2)
         sync_x = s1.number_input("Sync x (m)", value=float(setup["sync"][0]), step=0.05, key=f"syx_{ver}")
         sync_y = s2.number_input("Sync y (m)", value=float(setup["sync"][1]), step=0.05, key=f"syy_{ver}")
@@ -158,13 +369,13 @@ with st.expander(
             "c": c,
         }
         st.download_button(
-            "Save coordinates (.json)",
+            "Export coordinates (.json)",
             json.dumps(cur_setup, indent=2),
             "setup.json",
             "application/json",
             icon=":material/download:",
         )
-        up_setup = st.file_uploader("Load coordinates (.json)", type=["json"], key=f"setup_up_{ver}")
+        up_setup = st.file_uploader("Import coordinates (.json)", type=["json"], key=f"setup_up_{ver}")
         if up_setup is not None:
             try:
                 ss.audio_setup = json.loads(up_setup.getvalue())
@@ -175,35 +386,79 @@ with st.expander(
             except Exception as e:
                 st.error(f"Could not read setup file: {e}", icon=":material/error:")
 
+
 # =========================================================================== #
-# Upload Audio Files
+# STANDBY VIEW (when no files uploaded yet) vs ACTIVE RADAR VIEW
 # =========================================================================== #
-with st.container(border=True):
-    ups = st.file_uploader(
-        "Upload 4–6 phone audio recordings (.wav, .m4a, .mp3)",
-        type=AUDIO_TYPES,
-        accept_multiple_files=True,
-    )
-    if ups:
-        ss.audio_files = {u.name: u.getvalue() for u in ups}
-    elif ss.audio_files:
-        with st.container(horizontal=True, vertical_alignment="center"):
-            st.caption(f"Loaded: **{len(ss.audio_files)} audio files**")
-            if st.button("Clear recordings", icon=":material/close:"):
-                ss.audio_files = {}
+if not ss.audio_files:
+    left_col, right_col = st.columns([1.05, 1.35], gap="large")
+    with left_col:
+        with st.container(border=True):
+            st.markdown("#### Upload sensor recordings")
+            st.caption("Drop all 4–6 smartphone audio files (`.wav`, `.m4a`, `.mp3`) recorded simultaneously around the area.")
+            ups = st.file_uploader(
+                "Select phone audio files",
+                type=AUDIO_TYPES,
+                accept_multiple_files=True,
+                label_visibility="collapsed",
+            )
+            if ups:
+                ss.audio_files = {u.name: u.getvalue() for u in ups}
                 st.rerun()
 
+        with st.container(border=True):
+            st.markdown("#### Active sensor positions")
+            pills_html = "".join(
+                f'<span class="goli-sensor-pill"><b>P{i + 1}</b> ({p[0]:g}m, {p[1]:g}m)</span>'
+                for i, p in enumerate(a_phones)
+            )
+            pills_html += f'<span class="goli-sensor-pill"><b style="color:#FBBF24">★ Sync</b> ({sync_x:g}m, {sync_y:g}m)</span>'
+            st.html(f'<div class="goli-sensor-strip">{pills_html}</div>')
+            st.caption("Open **Area & phone coordinates** above whenever you want to update dimensions or sensor spots.")
+
+    with right_col:
+        with st.container(border=True):
+            if len(a_phones) >= 1:
+                st.pyplot(
+                    plots.room_map(
+                        room_w,
+                        room_h,
+                        a_phones,
+                        sync=(sync_x, sync_y),
+                        title="Perimeter Sensor Network (Standby)",
+                        standby=True,
+                    ),
+                    width="stretch",
+                )
+    st.stop()
+
+# =========================================================================== #
+# ACTIVE VIEW (Audio files loaded)
+# =========================================================================== #
+with st.container(border=True):
+    u_col1, u_col2 = st.columns([3.5, 1], vertical_alignment="center")
+    with u_col1:
+        ups2 = st.file_uploader(
+            "Replace or upload new phone recordings (.wav, .m4a, .mp3)",
+            type=AUDIO_TYPES,
+            accept_multiple_files=True,
+        )
+        if ups2:
+            ss.audio_files = {u.name: u.getvalue() for u in ups2}
+    with u_col2:
+        st.caption(f"Active batch: **{len(ss.audio_files)} recordings**")
+        if st.button("Clear recordings", icon=":material/delete:", width="stretch"):
+            ss.audio_files = {}
+            st.rerun()
+
 files = ss.audio_files
-if not files:
-    st.stop()
-
 if len(a_phones) < 4:
-    st.error("Please add at least 4 phone coordinates above.", icon=":material/error:")
+    st.error("Please configure at least 4 phone coordinates above.", icon=":material/error:")
     st.stop()
 
-# =========================================================================== #
-# Audio Processing & Localization
-# =========================================================================== #
+# --------------------------------------------------------------------------- #
+# Signal Processing & TDOA Localization
+# --------------------------------------------------------------------------- #
 names = list(files.keys())
 guess = guess_assignment(names, len(a_phones))
 for i in range(len(a_phones)):
@@ -250,12 +505,9 @@ nudges = ss[nudge_key]
 t_sync_raw = auto_sync_arr + nudges[:, 0] / 1e3
 t_evt_raw = auto_evt_arr + nudges[:, 1] / 1e3
 
-# =========================================================================== #
-# Result Display
-# =========================================================================== #
 if problems or not (np.all(np.isfinite(t_sync_raw)) and np.all(np.isfinite(t_evt_raw))):
     st.warning(
-        "Could not detect both sounds on: "
+        "Could not detect both acoustic peaks on: "
         + ", ".join(f"Phone {i + 1}" for i in problems)
         + ". Open 'Audio waveforms & file matching' below to inspect or adjust sensitivity.",
         title="Check audio waveforms",
@@ -263,8 +515,13 @@ if problems or not (np.all(np.isfinite(t_sync_raw)) and np.all(np.isfinite(t_evt
     )
 else:
     res, offsets, t_al = te.localize_from_raw(
-        a_phones, (sync_x, sync_y), t_sync_raw, t_evt_raw, c,
-        refine=ss.refine, box=te.room_box(room_w, room_h),
+        a_phones,
+        (sync_x, sync_y),
+        t_sync_raw,
+        t_evt_raw,
+        c,
+        refine=ss.refine,
+        box=te.room_box(room_w, room_h),
     )
     est = res.best_xy if ss.refine else res.linear_xy
     resid = (
@@ -283,28 +540,40 @@ else:
 
     other_delays = delays_ms[delays_ms > 1e-6]
     delay_span = (
-        f"The other phones heard it {other_delays.min():.1f}–{other_delays.max():.1f} ms later."
-        if other_delays.size else ""
+        f"Phone {first_heard_idx + 1} detected the shockwave first; remaining sensors registered it "
+        f"{other_delays.min():.2f}–{other_delays.max():.2f} ms later."
+        if other_delays.size
+        else f"Phone {first_heard_idx + 1} detected the shockwave first."
     )
 
-    st.success(
-        f"**Phone {first_heard_idx + 1}** heard the gunshot first ({dists_to_shot[closest_idx]:.2f} m away). "
-        f"{delay_span}",
-        title=f"Gunshot pinpointed at ({est[0]:.2f} m, {est[1]:.2f} m) — closest to Phone {closest_idx + 1}",
-        icon=":material/my_location:",
+    # Glowing Target Lock Banner
+    st.html(
+        f"""
+        <div class="goli-lock">
+          <div>
+            <div class="goli-lock-label">● Target Locked · Gunshot Pinpointed</div>
+            <div class="goli-lock-main">Coordinates: ({est[0]:.2f} m, {est[1]:.2f} m)</div>
+            <div class="goli-lock-desc">{html.escape(delay_span)}</div>
+          </div>
+          <div class="goli-nearest-pill">
+            <div class="lbl">Closest Sensor</div>
+            <div class="val">Phone {closest_idx + 1} · {dists_to_shot[closest_idx]:.2f} m</div>
+          </div>
+        </div>
+        """
     )
 
     if len(set(assigned)) < len(assigned):
         st.warning(
-            "Two phones are assigned the same audio file — open 'Audio waveforms & file matching' below to fix.",
+            "Two sensors are mapped to the same audio file — open 'Audio waveforms & file matching' below to fix.",
             icon=":material/warning:",
         )
 
     k1, k2, k3 = st.columns(3)
     k1.metric(
-        "Gunshot location",
+        "Gunshot coordinates",
         f"({est[0]:.2f} m, {est[1]:.2f} m)",
-        icon=":material/pin_drop:",
+        icon=":material/my_location:",
         border=True,
         height="stretch",
     )
@@ -316,9 +585,9 @@ else:
         height="stretch",
     )
     k3.metric(
-        "Sensor placement quality",
+        "Sensor network geometry",
         verdict_label(q),
-        icon=":material/verified:",
+        icon=":material/radar:",
         border=True,
         height="stretch",
     )
@@ -330,36 +599,53 @@ else:
         maj, mino, ang, _, _ = te.error_ellipse(te.position_covariance(a_phones, est, c, sigma_hat))
         ellipse = (tuple(est), maj, mino, ang, "95% confidence region")
 
-    map_col, order_col = st.columns([1.6, 1], gap="large")
+    map_col, order_col = st.columns([1.55, 1], gap="large")
     with map_col:
-        fig = plots.room_map(
-            room_w, room_h, a_phones,
-            sync=(sync_x, sync_y),
-            est=est,
-            lin_est=res.linear_xy if ss.refine else None,
-            closest_idx=closest_idx,
-            hyperbolas=(res.delta_d, res.rows, res.ref, c),
-            ellipse=ellipse,
-            title="Pinpointed gunshot location",
-        )
-        st.pyplot(fig, width="stretch")
+        with st.container(border=True):
+            fig = plots.room_map(
+                room_w,
+                room_h,
+                a_phones,
+                sync=(sync_x, sync_y),
+                est=est,
+                lin_est=res.linear_xy if ss.refine else None,
+                closest_idx=closest_idx,
+                hyperbolas=(res.delta_d, res.rows, res.ref, c),
+                ellipse=ellipse,
+                title="Triangulated Gunshot Floorplan",
+            )
+            st.pyplot(fig, width="stretch")
 
     with order_col:
         with st.container(border=True):
-            st.markdown("#### Which phone heard the gunshot first?")
+            st.markdown("#### Acoustic arrival order")
+            st.caption("Ranked from the sensor closest to the gunshot to the farthest.")
             order = np.argsort(t_al)
-            order_rows = []
+            max_d = max(float(delays_ms.max()), 0.01)
+            rows_html = []
             for rank_idx, idx in enumerate(order):
-                tag = "1st (closest)" if rank_idx == 0 else f"+{delays_ms[idx]:.2f} ms"
-                order_rows.append({
-                    "Phone": f"Phone {idx + 1}",
-                    "Arrival delay": tag,
-                    "Distance to gunshot": f"{dists_to_shot[idx]:.2f} m",
-                })
-            st.dataframe(pd.DataFrame(order_rows).set_index("Phone"), width="stretch")
+                is_first = rank_idx == 0
+                pct = 12.0 if is_first else min(100.0, 14.0 + 86.0 * (delays_ms[idx] / max_d))
+                badge = '<span class="goli-tl-badge-first">HEARD 1ST</span>' if is_first else ""
+                delay_lbl = "0.00 ms" if is_first else f"+{delays_ms[idx]:.2f} ms"
+                cls = "first" if is_first else ""
+                rows_html.append(
+                    f"""
+                    <div class="goli-timeline-row {cls}">
+                      <div class="goli-tl-top">
+                        <span class="goli-tl-phone">#{rank_idx + 1} · Phone {idx + 1}{badge}</span>
+                        <span class="goli-tl-meta"><strong>{delay_lbl}</strong> &nbsp;·&nbsp; {dists_to_shot[idx]:.2f} m</span>
+                      </div>
+                      <div class="goli-bar-bg">
+                        <div class="goli-bar-fill {cls}" style="width:{pct:.1f}%"></div>
+                      </div>
+                    </div>
+                    """
+                )
+            st.html("".join(rows_html))
 
 # =========================================================================== #
-# Optional Waveforms & File Matching
+# Waveforms & File Matching
 # =========================================================================== #
 with st.expander(
     "Audio waveforms & file matching",
@@ -383,10 +669,10 @@ with st.expander(
     if changed_assign:
         st.rerun()
 
-    st.markdown("**2. Waveforms** (yellow line = sync signal, red line = gunshot)")
+    st.markdown("**2. Multi-channel waveforms** (gold dashed = sync signal, red solid = gunshot)")
     st.pyplot(plots.waveforms(signals, sr, assigned, t_sync_raw, t_evt_raw), width="stretch")
 
-    st.markdown("**3. Fine-tune timestamps** (optional millisecond offset if an echo interfered)")
+    st.markdown("**3. Fine-tune timestamps** (optional millisecond offset)")
     ndf = pd.DataFrame(
         {
             "Sync auto (s)": auto_sync_arr,

@@ -1,0 +1,25 @@
+============================================================
+GOLI KAHAN SE CHALI? - EXAMPLE 1
+============================================================
+
+1. AREA & SYNC SETTINGS (enter in 'Area & phone coordinates'):
+   Area width (m)      : 8.0
+   Area length (m)     : 6.0
+   Sync x (m)          : 4.0
+   Sync y (m)          : 3.0
+   Air temperature (C) : 20
+
+2. PHONE COORDINATES (x, y in meters):
+   P1 ->  x = 0.5   ,  y = 0.5  
+   P2 ->  x = 7.5   ,  y = 0.5  
+   P3 ->  x = 7.5   ,  y = 5.5  
+   P4 ->  x = 0.5   ,  y = 5.5  
+   P5 ->  x = 4     ,  y = 5.5  
+
+3. AUDIO FILES TO UPLOAD:
+   Upload phone1.wav, phone2.wav, phone3.wav, phone4.wav, phone5.wav
+
+4. EXPECTED PINPOINTED RESULT:
+   True gunshot spot      : (6.20 m, 1.80 m)
+   App pinpointed output  : (6.20 m, 1.80 m)
+   Closest sensor         : Phone 2 (1.84 m away - heard 1st)

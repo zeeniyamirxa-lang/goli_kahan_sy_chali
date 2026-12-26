@@ -1,26 +1,26 @@
 [theme]
-showWidgetBorder = true
-baseRadius = "8px"
-buttonRadius = "8px"
+base = "dark"
+primaryColor = "#E11D48"
+backgroundColor = "#090D16"
+secondaryBackgroundColor = "#111827"
+codeBackgroundColor = "#1A2234"
+textColor = "#F1F5F9"
+linkColor = "#FB7185"
+borderColor = "#1F2A40"
+baseRadius = "12px"
+buttonRadius = "10px"
 baseFontSize = 15
+metricValueFontSize = "1.75rem"
+metricValueFontWeight = 700
+paddingTop = "1.25rem"
+paddingBottom = "2.5rem"
 
-[theme.light]
-primaryColor = "#DC2626"
-backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#F8FAFC"
-codeBackgroundColor = "#F1F5F9"
-textColor = "#0F172A"
-borderColor = "#E2E8F0"
-dataframeBorderColor = "#E2E8F0"
-dataframeHeaderBackgroundColor = "#F8FAFC"
+redColor = "#F43F5E"
+greenColor = "#10B981"
+yellowColor = "#F59E0B"
+blueColor = "#38BDF8"
+violetColor = "#A78BFA"
 
-[theme.dark]
-primaryColor = "#F87171"
-backgroundColor = "#09090B"
-secondaryBackgroundColor = "#18181B"
-codeBackgroundColor = "#27272A"
-textColor = "#FAFAFA"
-borderColor = "#27272A"
-dataframeBorderColor = "#27272A"
-dataframeHeaderBackgroundColor = "#18181B"
-dataframeHeaderTextColor = "#FAFAFA"
+dataframeBorderColor = "#1F2A40"
+dataframeHeaderBackgroundColor = "#151E30"
+dataframeHeaderTextColor = "#CBD5E1"
