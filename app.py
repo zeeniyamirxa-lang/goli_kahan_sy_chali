@@ -87,16 +87,16 @@ st.html(
         align-items: flex-end;
         justify-content: space-between;
         gap: 1.2rem;
-        min-height: 185px;
+        min-height: 215px;
         box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
       }
       .goli-hero-bg {
         position: absolute;
         inset: 0;
         background-size: cover;
-        background-position: right 28%;
-        opacity: 0.34;
-        filter: grayscale(100%) contrast(1.12);
+        background-position: center 8%;
+        opacity: 0.48;
+        filter: grayscale(100%) contrast(1.15);
         pointer-events: none;
       }
       .goli-hero-overlay {
@@ -104,9 +104,9 @@ st.html(
         inset: 0;
         background: linear-gradient(
           95deg,
-          rgba(15, 8, 6, 0.96) 0%,
-          rgba(24, 56, 50, 0.88) 48%,
-          rgba(49, 78, 66, 0.42) 100%
+          rgba(15, 8, 6, 0.94) 0%,
+          rgba(24, 56, 50, 0.78) 42%,
+          rgba(49, 78, 66, 0.22) 100%
         );
         pointer-events: none;
       }
