@@ -6,6 +6,7 @@ Run:  streamlit run app.py
 
 from __future__ import annotations
 
+import base64
 import html
 import json
 import os
@@ -20,6 +21,17 @@ import plots
 import tdoa_engine as te
 
 AUDIO_TYPES = ["wav", "flac", "ogg", "m4a", "mp3", "aac", "3gp", "opus", "amr", "mp4", "webm"]
+APP_DIR = os.path.dirname(os.path.abspath(__file__))
+HERO_IMG_PATH = os.path.join(APP_DIR, "assets", "aerial_firing.jpg")
+
+
+@st.cache_data(show_spinner=False)
+def _hero_bg_uri() -> str:
+    if not os.path.isfile(HERO_IMG_PATH):
+        return ""
+    with open(HERO_IMG_PATH, "rb") as f:
+        b64 = base64.b64encode(f.read()).decode("ascii")
+    return f"data:image/jpeg;base64,{b64}"
 
 st.set_page_config(
     page_title="Goli Kahan Se Chali?",
@@ -63,19 +75,44 @@ st.html(
     """
     <style>
       .goli-hero {
-        background: radial-gradient(circle at 12% 20%, rgba(244, 63, 94, 0.18), transparent 45%),
-                    radial-gradient(circle at 88% 80%, rgba(56, 189, 248, 0.12), transparent 45%),
-                    linear-gradient(135deg, #0F172A 0%, #111827 60%, #0D1322 100%);
-        border: 1px solid rgba(148, 163, 184, 0.18);
+        position: relative;
+        overflow: hidden;
+        background-color: #183832;
+        border: 1px solid #314e42;
         border-radius: 18px;
-        padding: 1.5rem 1.8rem;
-        margin-bottom: 1.1rem;
+        padding: 2rem 2.1rem;
+        margin-bottom: 1.15rem;
         display: flex;
         flex-wrap: wrap;
-        align-items: center;
+        align-items: flex-end;
         justify-content: space-between;
-        gap: 1rem;
-        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+        gap: 1.2rem;
+        min-height: 185px;
+        box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
+      }
+      .goli-hero-bg {
+        position: absolute;
+        inset: 0;
+        background-size: cover;
+        background-position: right 28%;
+        opacity: 0.34;
+        filter: grayscale(100%) contrast(1.12);
+        pointer-events: none;
+      }
+      .goli-hero-overlay {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          95deg,
+          rgba(15, 8, 6, 0.96) 0%,
+          rgba(24, 56, 50, 0.88) 48%,
+          rgba(49, 78, 66, 0.42) 100%
+        );
+        pointer-events: none;
+      }
+      .goli-hero-content, .goli-chips {
+        position: relative;
+        z-index: 2;
       }
       .goli-tag {
         display: inline-flex;
@@ -83,34 +120,34 @@ st.html(
         gap: 0.45rem;
         font-size: 0.72rem;
         font-weight: 700;
-        letter-spacing: 0.12em;
+        letter-spacing: 0.13em;
         text-transform: uppercase;
-        color: #FDA4AF;
-        background: rgba(244, 63, 94, 0.14);
-        border: 1px solid rgba(244, 63, 94, 0.32);
-        padding: 0.28rem 0.7rem;
+        color: #cccacd;
+        background: rgba(74, 109, 92, 0.32);
+        border: 1px solid #6b8973;
+        padding: 0.28rem 0.75rem;
         border-radius: 999px;
-        margin-bottom: 0.55rem;
+        margin-bottom: 0.65rem;
       }
       .goli-dot {
         width: 7px;
         height: 7px;
         border-radius: 50%;
-        background: #F43F5E;
-        box-shadow: 0 0 8px #F43F5E;
+        background: #958c7f;
+        box-shadow: 0 0 8px #cccacd;
       }
       .goli-title {
-        font-size: 2rem;
+        font-size: 2.15rem;
         font-weight: 800;
         letter-spacing: -0.02em;
-        color: #F8FAFC;
+        color: #cccacd;
         margin: 0;
-        line-height: 1.15;
+        line-height: 1.12;
       }
       .goli-sub {
         font-size: 0.98rem;
-        color: #94A3B8;
-        margin: 0.3rem 0 0 0;
+        color: #abb4b3;
+        margin: 0.35rem 0 0 0;
       }
       .goli-chips {
         display: flex;
@@ -118,20 +155,21 @@ st.html(
         gap: 0.55rem;
       }
       .goli-chip {
-        background: rgba(15, 23, 42, 0.75);
-        border: 1px solid rgba(148, 163, 184, 0.2);
+        background: rgba(15, 8, 6, 0.72);
+        border: 1px solid #485957;
         border-radius: 10px;
-        padding: 0.45rem 0.8rem;
+        padding: 0.48rem 0.85rem;
         font-size: 0.8rem;
-        color: #CBD5E1;
+        color: #a5a8af;
+        backdrop-filter: blur(6px);
       }
       .goli-chip strong {
-        color: #F8FAFC;
+        color: #cccacd;
         font-weight: 700;
       }
       .goli-lock {
-        background: linear-gradient(135deg, rgba(136, 19, 55, 0.38) 0%, rgba(15, 23, 42, 0.92) 62%, rgba(6, 78, 59, 0.28) 100%);
-        border: 1px solid rgba(244, 63, 94, 0.42);
+        background: linear-gradient(135deg, #183832 0%, #314e42 58%, #1e2d29 100%);
+        border: 1px solid #6b8973;
         border-radius: 16px;
         padding: 1.25rem 1.5rem;
         margin: 0.5rem 0 0.9rem 0;
@@ -140,30 +178,30 @@ st.html(
         align-items: center;
         justify-content: space-between;
         gap: 1rem;
-        box-shadow: 0 10px 28px rgba(244, 63, 94, 0.12);
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
       }
       .goli-lock-label {
         font-size: 0.74rem;
         font-weight: 700;
         letter-spacing: 0.11em;
         text-transform: uppercase;
-        color: #FDA4AF;
+        color: #abb4b3;
         margin-bottom: 0.25rem;
       }
       .goli-lock-main {
         font-size: 1.5rem;
         font-weight: 800;
-        color: #FFFFFF;
+        color: #cccacd;
         margin: 0;
       }
       .goli-lock-desc {
         font-size: 0.9rem;
-        color: #CBD5E1;
+        color: #abb4b3;
         margin-top: 0.25rem;
       }
       .goli-nearest-pill {
-        background: rgba(16, 185, 129, 0.15);
-        border: 1px solid rgba(16, 185, 129, 0.45);
+        background: rgba(15, 8, 6, 0.55);
+        border: 1px solid #6b8973;
         border-radius: 12px;
         padding: 0.65rem 1rem;
         text-align: right;
@@ -172,13 +210,13 @@ st.html(
         font-size: 0.72rem;
         text-transform: uppercase;
         letter-spacing: 0.08em;
-        color: #6EE7B7;
+        color: #958c7f;
         font-weight: 700;
       }
       .goli-nearest-pill .val {
         font-size: 1.2rem;
         font-weight: 800;
-        color: #ECFDF5;
+        color: #cccacd;
       }
       .goli-sensor-strip {
         display: flex;
@@ -188,25 +226,25 @@ st.html(
       }
       .goli-sensor-pill {
         font-size: 0.76rem;
-        color: #CBD5E1;
-        background: #0F172A;
-        border: 1px solid #1E293B;
+        color: #cccacd;
+        background: #0f1c19;
+        border: 1px solid #314e42;
         border-radius: 8px;
-        padding: 0.25rem 0.55rem;
+        padding: 0.28rem 0.6rem;
       }
       .goli-sensor-pill b {
-        color: #38BDF8;
+        color: #6b8973;
       }
       .goli-timeline-row {
-        background: #0E1525;
-        border: 1px solid #1E293B;
+        background: #0f1c19;
+        border: 1px solid #314e42;
         border-radius: 12px;
         padding: 0.68rem 0.85rem;
         margin-bottom: 0.55rem;
       }
       .goli-timeline-row.first {
-        background: linear-gradient(90deg, rgba(16, 185, 129, 0.16), rgba(14, 21, 37, 0.95));
-        border-color: rgba(16, 185, 129, 0.5);
+        background: linear-gradient(90deg, rgba(74, 109, 92, 0.34), rgba(24, 56, 50, 0.9));
+        border-color: #6b8973;
       }
       .goli-tl-top {
         display: flex;
@@ -217,39 +255,39 @@ st.html(
       }
       .goli-tl-phone {
         font-weight: 700;
-        color: #F1F5F9;
+        color: #cccacd;
       }
       .goli-tl-badge-first {
         font-size: 0.7rem;
         font-weight: 700;
-        color: #6EE7B7;
-        background: rgba(16, 185, 129, 0.18);
-        border: 1px solid rgba(16, 185, 129, 0.4);
+        color: #cccacd;
+        background: #4a6d5c;
+        border: 1px solid #6b8973;
         padding: 0.12rem 0.48rem;
         border-radius: 999px;
         margin-left: 0.4rem;
       }
       .goli-tl-meta {
         font-size: 0.82rem;
-        color: #94A3B8;
+        color: #a5a8af;
       }
       .goli-tl-meta strong {
-        color: #E2E8F0;
+        color: #cccacd;
       }
       .goli-bar-bg {
         width: 100%;
         height: 6px;
-        background: #1A2438;
+        background: #183832;
         border-radius: 999px;
         overflow: hidden;
       }
       .goli-bar-fill {
         height: 100%;
         border-radius: 999px;
-        background: linear-gradient(90deg, #38BDF8, #F43F5E);
+        background: linear-gradient(90deg, #485957, #958c7f);
       }
       .goli-bar-fill.first {
-        background: linear-gradient(90deg, #10B981, #34D399);
+        background: linear-gradient(90deg, #4a6d5c, #6b8973);
       }
     </style>
     """
@@ -311,12 +349,16 @@ setup = ss.audio_setup
 ver = ss.setup_ver
 c = te.SPEED_OF_SOUND
 
-# Hero Banner
+# Hero Banner with blended aerial firing backdrop
 n_cur_phones = int(np.clip(ss.n_phones, 4, 6))
+hero_uri = _hero_bg_uri()
+bg_div = f'<div class="goli-hero-bg" style="background-image:url(\'{hero_uri}\');"></div>' if hero_uri else ""
 st.html(
     f"""
     <div class="goli-hero">
-      <div>
+      {bg_div}
+      <div class="goli-hero-overlay"></div>
+      <div class="goli-hero-content">
         <div class="goli-tag"><span class="goli-dot"></span> Acoustic TDOA Radar</div>
         <h1 class="goli-title">Goli Kahan Se Chali?</h1>
         <p class="goli-sub">Pinpoint where the gunshot came from.</p>
@@ -436,7 +478,7 @@ if not ss.audio_files:
                 f'<span class="goli-sensor-pill"><b>P{i + 1}</b> ({p[0]:g}m, {p[1]:g}m)</span>'
                 for i, p in enumerate(a_phones)
             )
-            pills_html += f'<span class="goli-sensor-pill"><b style="color:#FBBF24">★ Sync</b> ({sync_x:g}m, {sync_y:g}m)</span>'
+            pills_html += f'<span class="goli-sensor-pill"><b style="color:#958c7f">★ Sync</b> ({sync_x:g}m, {sync_y:g}m)</span>'
             st.html(f'<div class="goli-sensor-strip">{pills_html}</div>')
             st.caption("Open **Area & phone coordinates** above whenever you want to update dimensions or sensor spots.")
 

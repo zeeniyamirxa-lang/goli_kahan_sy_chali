@@ -1,5 +1,5 @@
 """
-plots.py — Dark tactical radar floorplan & forensic waveform figures.
+plots.py — Tactical forest/sage radar floorplan & forensic waveform figures.
 """
 
 from __future__ import annotations
@@ -12,17 +12,18 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.patches import Circle, Ellipse, FancyBboxPatch
 
-BG_CARD = "#0E1422"
-BG_AXES = "#0B101C"
-GRID_COL = "#1C273D"
-BORDER_COL = "#334155"
-TEXT_MAIN = "#F1F5F9"
-TEXT_MUTED = "#94A3B8"
-ACCENT_RED = "#F43F5E"
-ACCENT_GREEN = "#10B981"
-ACCENT_GOLD = "#FBBF24"
+BG_CARD = "#132622"
+BG_AXES = "#0f1c19"
+GRID_COL = "#243b35"
+BORDER_COL = "#314e42"
+TEXT_MAIN = "#cccacd"
+TEXT_MUTED = "#a5a8af"
+ACCENT_SAGE = "#6b8973"
+ACCENT_PINE = "#4a6d5c"
+ACCENT_STONE = "#958c7f"
+ACCENT_TARGET = "#d97757"  # warm muted ember that harmonizes with stone/olive
 
-PHONE_COLORS = ["#38BDF8", "#A78BFA", "#34D399", "#FB923C", "#60A5FA", "#F472B6", "#2DD4BF", "#FACC15"]
+PHONE_COLORS = ["#6b8973", "#abb4b3", "#958c7f", "#8aa899", "#a5a8af", "#7d9685"]
 
 plt.rcParams.update({
     "font.family": "sans-serif",
@@ -64,31 +65,31 @@ def room_map(
     ax.set_ylim(-pad_y, room_h + pad_y)
 
     # Subtle tactical meter grid
-    ax.grid(True, color=GRID_COL, lw=0.7, ls="-", alpha=0.65, zorder=1)
+    ax.grid(True, color=GRID_COL, lw=0.7, ls="-", alpha=0.75, zorder=1)
     for spine in ax.spines.values():
-        spine.set_color("#1E293B")
+        spine.set_color("#314e42")
         spine.set_linewidth(1.0)
 
-    # Perimeter fill & crisp glowing boundary
+    # Perimeter fill & crisp boundary
     ax.add_patch(
         FancyBboxPatch(
             (0, 0),
             room_w,
             room_h,
             boxstyle="round,pad=0.0,rounding_size=0.08",
-            facecolor="#11192B",
-            edgecolor="#475569",
+            facecolor="#183832",
+            edgecolor="#485957",
             lw=1.8,
-            alpha=0.85,
+            alpha=0.65,
             zorder=2,
         )
     )
 
-    # Corner L-brackets for tactical radar aesthetic
+    # Corner L-brackets
     bl = min(room_w, room_h) * 0.06
     for cx, cy, dx, dy in ((0, 0, 1, 1), (room_w, 0, -1, 1), (room_w, room_h, -1, -1), (0, room_h, 1, -1)):
-        ax.plot([cx, cx + dx * bl], [cy, cy], color="#64748B", lw=2.2, zorder=3)
-        ax.plot([cx, cx], [cy, cy + dy * bl], color="#64748B", lw=2.2, zorder=3)
+        ax.plot([cx, cx + dx * bl], [cy, cy], color="#6b8973", lw=2.2, zorder=3)
+        ax.plot([cx, cx], [cy, cy + dy * bl], color="#6b8973", lw=2.2, zorder=3)
 
     # TDOA hyperbolas
     if hyperbolas is not None:
@@ -103,9 +104,9 @@ def room_map(
                 X, Y, F,
                 levels=[0],
                 colors=[PHONE_COLORS[i % len(PHONE_COLORS)]],
-                linewidths=1.25,
+                linewidths=1.2,
                 linestyles="--",
-                alpha=0.45,
+                alpha=0.5,
                 zorder=3,
             )
 
@@ -120,9 +121,9 @@ def room_map(
                     2 * major,
                     2 * minor,
                     angle=ang,
-                    facecolor=ACCENT_RED,
-                    alpha=0.10,
-                    edgecolor=ACCENT_RED,
+                    facecolor=ACCENT_TARGET,
+                    alpha=0.12,
+                    edgecolor=ACCENT_TARGET,
                     lw=1.3,
                     ls=":",
                     zorder=4,
@@ -134,17 +135,17 @@ def room_map(
     if est is not None and closest_idx is not None and np.all(np.isfinite(est)):
         px, py = phones[closest_idx]
         dist_m = float(np.hypot(est[0] - px, est[1] - py))
-        ax.plot([px, est[0]], [py, est[1]], color=ACCENT_GREEN, lw=1.6, ls="--", alpha=0.85, zorder=5)
+        ax.plot([px, est[0]], [py, est[1]], color="#8fb89d", lw=1.7, ls="--", alpha=0.9, zorder=5)
         mx, my = (px + est[0]) / 2, (py + est[1]) / 2
         ax.annotate(
             f"{dist_m:.2f} m",
             (mx, my),
             fontsize=8.5,
             fontweight="bold",
-            color="#D1FAE5",
+            color="#cccacd",
             ha="center",
             va="center",
-            bbox=dict(boxstyle="round,pad=0.25", facecolor="#064E3B", edgecolor=ACCENT_GREEN, lw=0.9, alpha=0.92),
+            bbox=dict(boxstyle="round,pad=0.26", facecolor="#183832", edgecolor="#6b8973", lw=1.0, alpha=0.95),
             zorder=8,
         )
 
@@ -153,15 +154,15 @@ def room_map(
         col = PHONE_COLORS[i % len(PHONE_COLORS)]
         is_closest = closest_idx is not None and i == closest_idx
         if is_closest:
-            ax.scatter([x], [y], s=580, facecolors="none", edgecolors=ACCENT_GREEN, linewidths=2.2, alpha=0.95, zorder=5)
-            ax.scatter([x], [y], s=950, facecolors="none", edgecolors=ACCENT_GREEN, linewidths=1.0, alpha=0.35, zorder=4)
+            ax.scatter([x], [y], s=580, facecolors="none", edgecolors="#8fb89d", linewidths=2.2, alpha=0.95, zorder=5)
+            ax.scatter([x], [y], s=950, facecolors="none", edgecolors="#6b8973", linewidths=1.0, alpha=0.4, zorder=4)
 
         ax.scatter(
             [x], [y],
             marker="o",
             s=190,
             c=col,
-            edgecolors="#0B101C",
+            edgecolors="#0f0806",
             linewidths=2.0,
             zorder=6,
             label="Phone sensors" if i == 0 else None,
@@ -173,7 +174,7 @@ def room_map(
             textcoords="offset points",
             fontsize=10.5,
             fontweight="bold",
-            color="#F8FAFC" if not is_closest else "#6EE7B7",
+            color="#cccacd" if not is_closest else "#b7d6c2",
             zorder=7,
         )
         lbl.set_path_effects([pe.withStroke(linewidth=2.5, foreground=BG_AXES)])
@@ -184,40 +185,28 @@ def room_map(
             [sync[0]], [sync[1]],
             marker="*",
             s=310,
-            c=ACCENT_GOLD,
-            edgecolors="#0B101C",
+            c=ACCENT_STONE,
+            edgecolors="#0f0806",
             linewidths=1.2,
             zorder=7,
             label="Sync point",
         )
 
-    if true_src is not None:
-        ax.scatter(
-            [true_src[0]], [true_src[1]],
-            marker="X",
-            s=210,
-            c=ACCENT_GREEN,
-            edgecolors="#0B101C",
-            linewidths=1.2,
-            zorder=7,
-            label="Actual gunshot",
-        )
-
-    # Pinpointed gunshot with pulsing radar target rings & crosshair
+    # Pinpointed gunshot with radar target rings & crosshair
     if est is not None and np.all(np.isfinite(est)):
         ex, ey = float(est[0]), float(est[1])
         r_base = min(room_w, room_h)
-        for rad, alp, lw in ((0.035 * r_base, 0.45, 1.5), (0.07 * r_base, 0.22, 1.1)):
-            ax.add_patch(Circle((ex, ey), rad, fill=False, edgecolor=ACCENT_RED, lw=lw, alpha=alp, zorder=6))
+        for rad, alp, lw in ((0.035 * r_base, 0.55, 1.5), (0.07 * r_base, 0.28, 1.1)):
+            ax.add_patch(Circle((ex, ey), rad, fill=False, edgecolor=ACCENT_TARGET, lw=lw, alpha=alp, zorder=6))
         ch = 0.045 * r_base
-        ax.plot([ex - ch, ex + ch], [ey, ey], color=ACCENT_RED, lw=1.1, alpha=0.7, zorder=6)
-        ax.plot([ex, ex], [ey - ch, ey + ch], color=ACCENT_RED, lw=1.1, alpha=0.7, zorder=6)
+        ax.plot([ex - ch, ex + ch], [ey, ey], color=ACCENT_TARGET, lw=1.1, alpha=0.75, zorder=6)
+        ax.plot([ex, ex], [ey - ch, ey + ch], color=ACCENT_TARGET, lw=1.1, alpha=0.75, zorder=6)
         ax.scatter(
             [ex], [ey],
             marker="o",
             s=180,
-            c=ACCENT_RED,
-            edgecolors="#FFFFFF",
+            c=ACCENT_TARGET,
+            edgecolors="#cccacd",
             linewidths=2.0,
             zorder=9,
             label="Pinpointed gunshot",
@@ -230,9 +219,9 @@ def room_map(
             textcoords="offset points",
             fontsize=9.5,
             fontweight="bold",
-            color="#FFE4E6",
+            color="#f5ece9",
             ha="center",
-            bbox=dict(boxstyle="round,pad=0.3", facecolor="#881337", edgecolor=ACCENT_RED, lw=1.1, alpha=0.94),
+            bbox=dict(boxstyle="round,pad=0.3", facecolor="#3b211a", edgecolor=ACCENT_TARGET, lw=1.1, alpha=0.95),
             zorder=10,
         )
 
@@ -245,8 +234,8 @@ def room_map(
             va="center",
             fontsize=9,
             fontweight="bold",
-            color="#94A3B8",
-            bbox=dict(boxstyle="round,pad=0.4", facecolor="#0F172A", edgecolor="#334155", lw=1.0, alpha=0.9),
+            color="#abb4b3",
+            bbox=dict(boxstyle="round,pad=0.4", facecolor="#0f1c19", edgecolor="#314e42", lw=1.0, alpha=0.92),
             zorder=8,
         )
 
@@ -283,23 +272,23 @@ def waveforms(signals, sr, names, sync_t, evt_t, title="Multi-Channel Acoustic W
     for i, (ax, x) in enumerate(zip(axes, signals)):
         ax.set_facecolor(BG_AXES)
         for sp in ax.spines.values():
-            sp.set_color("#1E293B")
+            sp.set_color("#314e42")
         t = np.arange(len(x)) / sr
         step = max(1, len(x) // 18000)
         col = PHONE_COLORS[i % len(PHONE_COLORS)]
-        ax.plot(t[::step], x[::step], lw=0.65, c=col, alpha=0.9)
-        ax.axhline(0, color="#1E293B", lw=0.6)
+        ax.plot(t[::step], x[::step], lw=0.65, c=col, alpha=0.92)
+        ax.axhline(0, color="#243b35", lw=0.6)
 
         if sync_t[i] is not None and np.isfinite(sync_t[i]):
-            ax.axvline(sync_t[i], c=ACCENT_GOLD, lw=1.6, ls="--", label="Sync signal")
+            ax.axvline(sync_t[i], c=ACCENT_STONE, lw=1.6, ls="--", label="Sync signal")
         if evt_t[i] is not None and np.isfinite(evt_t[i]):
-            ax.axvline(evt_t[i], c=ACCENT_RED, lw=1.8, label="Gunshot")
+            ax.axvline(evt_t[i], c=ACCENT_TARGET, lw=1.8, label="Gunshot")
 
         ax.set_ylabel(f"P{i + 1}", rotation=0, labelpad=18, fontweight="bold", color=col)
         ax.set_yticks([])
         ax.text(0.992, 0.80, names[i], transform=ax.transAxes, ha="right", fontsize=8.5, color=TEXT_MUTED)
 
-    axes[0].legend(loc="upper left", fontsize=8.5, ncol=2, facecolor="#111827", edgecolor="#334155")
+    axes[0].legend(loc="upper left", fontsize=8.5, ncol=2, facecolor="#183832", edgecolor="#485957")
     axes[-1].set_xlabel("Recording time on each phone's clock (seconds)", color=TEXT_MUTED)
     fig.suptitle(title, fontweight="bold", fontsize=12, color=TEXT_MAIN)
     fig.tight_layout()
