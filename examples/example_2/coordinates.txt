@@ -7,7 +7,6 @@ GOLI KAHAN SE CHALI? - EXAMPLE 2
    Area length (m)     : 10.0
    Sync x (m)          : 6.0
    Sync y (m)          : 5.0
-   Air temperature (C) : 20
 
 2. PHONE COORDINATES (x, y in meters):
    P1 ->  x = 1     ,  y = 1    

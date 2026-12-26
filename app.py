@@ -33,7 +33,7 @@ st.set_page_config(
 ss = st.session_state
 ss.setdefault("room_w", 8.0)
 ss.setdefault("room_h", 6.0)
-ss.setdefault("temp_c", 20)
+ss.setdefault("n_phones", 5)
 ss.setdefault("refine", True)
 ss.setdefault("setup_ver", 0)
 
@@ -309,10 +309,10 @@ def cached_decode(data: bytes, name: str, hp: float):
 # =========================================================================== #
 setup = ss.audio_setup
 ver = ss.setup_ver
-c = te.speed_of_sound(ss.temp_c)
+c = te.SPEED_OF_SOUND
 
 # Hero Banner
-n_cur_phones = len(setup.get("phones", []))
+n_cur_phones = int(np.clip(ss.n_phones, 4, 6))
 st.html(
     f"""
     <div class="goli-hero">
@@ -334,17 +334,37 @@ st.html(
 # Coordinates Expander (always accessible, clean & compact)
 # =========================================================================== #
 with st.expander(
-    f"Area & phone coordinates ({ss.room_w:g} m × {ss.room_h:g} m · Sync at ({setup['sync'][0]:g}, {setup['sync'][1]:g}))",
+    f"Area & phone coordinates ({ss.room_w:g} m × {ss.room_h:g} m · {n_cur_phones} phones · Sync at ({setup['sync'][0]:g}, {setup['sync'][1]:g}))",
     icon=":material/tune:",
     expanded=False,
 ):
     rc1, rc2 = st.columns([1.3, 1], gap="large")
     with rc1:
+        n_phones = st.segmented_control(
+            "Number of phones (4–6)",
+            options=[4, 5, 6],
+            default=n_cur_phones,
+            selection_mode="single",
+            key=f"n_ph_sel_{ver}",
+        )
+        if n_phones is None:
+            n_phones = n_cur_phones
+        if n_phones != ss.n_phones:
+            ss.n_phones = n_phones
+            st.rerun()
+
+        defaults = te.preset_layout("Spread Around Room", ss.room_w, ss.room_h, n_phones)
+        saved_pts = np.asarray(setup["phones"], dtype=float)
+        if len(saved_pts) >= n_phones:
+            init_pts = saved_pts[:n_phones]
+        else:
+            init_pts = np.vstack([saved_pts, defaults[len(saved_pts):n_phones]])
+
         st.markdown("**Phone coordinates in meters** — bottom-left corner is `(0, 0)`")
         pdf = st.data_editor(
-            phones_frame(setup["phones"]),
-            num_rows="dynamic",
-            key=f"aud_ph_{ver}",
+            phones_frame(init_pts),
+            num_rows="fixed",
+            key=f"aud_ph_{ver}_{n_phones}",
             width="stretch",
         )
         a_phones = frame_to_phones(pdf)
@@ -357,9 +377,6 @@ with st.expander(
         s1, s2 = st.columns(2)
         sync_x = s1.number_input("Sync x (m)", value=float(setup["sync"][0]), step=0.05, key=f"syx_{ver}")
         sync_y = s2.number_input("Sync y (m)", value=float(setup["sync"][1]), step=0.05, key=f"syy_{ver}")
-
-        ss.temp_c = st.slider("Air temperature (°C)", -5, 45, int(ss.temp_c))
-        c = te.speed_of_sound(ss.temp_c)
 
         cur_setup = {
             "room_w": room_w,
@@ -378,9 +395,15 @@ with st.expander(
         up_setup = st.file_uploader("Import coordinates (.json)", type=["json"], key=f"setup_up_{ver}")
         if up_setup is not None:
             try:
-                ss.audio_setup = json.loads(up_setup.getvalue())
-                ss.pending_room_w = float(ss.audio_setup.get("room_w", room_w))
-                ss.pending_room_h = float(ss.audio_setup.get("room_h", room_h))
+                loaded = json.loads(up_setup.getvalue())
+                pts = loaded.get("phones", [])[:6]
+                if len(pts) < 4:
+                    raise ValueError("Setup file must have between 4 and 6 phones.")
+                loaded["phones"] = pts
+                ss.audio_setup = loaded
+                ss.n_phones = len(pts)
+                ss.pending_room_w = float(loaded.get("room_w", room_w))
+                ss.pending_room_h = float(loaded.get("room_h", room_h))
                 ss.setup_ver += 1
                 st.rerun()
             except Exception as e:
@@ -491,19 +514,11 @@ for i, nm in enumerate(assigned):
         auto_evt.append(np.nan)
 
 sr = au.TARGET_SR
-auto_sync_arr = np.array(auto_sync, dtype=float)
-auto_evt_arr = np.array(auto_evt, dtype=float)
+t_sync_raw = np.array(auto_sync, dtype=float)
+t_evt_raw = np.array(auto_evt, dtype=float)
 if use_gcc and not problems:
-    auto_sync_arr = au.refine_with_gcc(signals, sr, auto_sync_arr)
-    auto_evt_arr = au.refine_with_gcc(signals, sr, auto_evt_arr)
-
-nudge_key = f"nudge_store_{ver}_{'|'.join(assigned)}"
-if nudge_key not in ss or len(ss[nudge_key]) != len(a_phones):
-    ss[nudge_key] = np.zeros((len(a_phones), 2), dtype=float)
-nudges = ss[nudge_key]
-
-t_sync_raw = auto_sync_arr + nudges[:, 0] / 1e3
-t_evt_raw = auto_evt_arr + nudges[:, 1] / 1e3
+    t_sync_raw = au.refine_with_gcc(signals, sr, t_sync_raw)
+    t_evt_raw = au.refine_with_gcc(signals, sr, t_evt_raw)
 
 if problems or not (np.all(np.isfinite(t_sync_raw)) and np.all(np.isfinite(t_evt_raw))):
     st.warning(
@@ -671,37 +686,3 @@ with st.expander(
 
     st.markdown("**2. Multi-channel waveforms** (gold dashed = sync signal, red solid = gunshot)")
     st.pyplot(plots.waveforms(signals, sr, assigned, t_sync_raw, t_evt_raw), width="stretch")
-
-    st.markdown("**3. Fine-tune timestamps** (optional millisecond offset)")
-    ndf = pd.DataFrame(
-        {
-            "Sync auto (s)": auto_sync_arr,
-            "Gunshot auto (s)": auto_evt_arr,
-            "Sync offset (ms)": nudges[:, 0],
-            "Gunshot offset (ms)": nudges[:, 1],
-        },
-        index=[f"P{i + 1}" for i in range(len(a_phones))],
-    )
-    edited_ndf = st.data_editor(
-        ndf,
-        key=f"nudge_ed_{ver}_{'|'.join(assigned)}",
-        disabled=["Sync auto (s)", "Gunshot auto (s)"],
-        width="stretch",
-        column_config={
-            "Sync auto (s)": st.column_config.NumberColumn(format="%.5f"),
-            "Gunshot auto (s)": st.column_config.NumberColumn(format="%.5f"),
-        },
-    )
-    new_nudges = np.column_stack([
-        edited_ndf["Sync offset (ms)"].to_numpy(float),
-        edited_ndf["Gunshot offset (ms)"].to_numpy(float),
-    ])
-    if not np.allclose(new_nudges, nudges, equal_nan=True):
-        ss[nudge_key] = new_nudges
-        st.rerun()
-
-    d1, d2, d3, d4 = st.columns(4)
-    ss["det_min_sep"] = d1.number_input("Min gap between sounds (s)", 0.2, 10.0, min_sep, 0.1)
-    ss["det_rel_h"] = d2.slider("Peak sensitivity", 0.02, 0.9, rel_h, 0.01)
-    ss["det_onset_frac"] = d3.slider("Onset fraction", 0.05, 0.8, onset_frac, 0.05)
-    ss["det_gcc"] = d4.checkbox("Cross-correlation alignment", value=use_gcc)
