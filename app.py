@@ -334,9 +334,10 @@ st.html(
 # Coordinates Expander (always accessible, clean & compact)
 # =========================================================================== #
 with st.expander(
-    f"Area & phone coordinates ({ss.room_w:g} m × {ss.room_h:g} m · {n_cur_phones} phones · Sync at ({setup['sync'][0]:g}, {setup['sync'][1]:g}))",
+    "Area & phone coordinates",
     icon=":material/tune:",
     expanded=False,
+    key="coords_expander",
 ):
     rc1, rc2 = st.columns([1.3, 1], gap="large")
     with rc1:
